@@ -162,7 +162,23 @@ assert.deepEqual(openingStoreTitles, {
 const iosOpeningSource = functionSource.match(/if \(platform === 'ios'\) \{[\s\S]*?\n            \}/)?.[0] ?? '';
 assert.match(iosOpeningSource, /setText\('headline', copy\.openingStore\)/, 'external iOS must use openingStore as the headline');
 assert.match(iosOpeningSource, /\blead\.hidden = true;/, 'external iOS must hide the lead with the native hidden property');
-assert.equal((functionSource.match(/\blead\.hidden\s*=\s*true/g) ?? []).length, 1, 'only the external-iOS branch may hide the lead');
+const androidOpeningSource = functionSource.match(/if \(platform === 'android'\) \{\n\s*\/\/ Android browser[\s\S]*?\n            \}/)?.[0] ?? '';
+assert.match(androidOpeningSource, /setText\('headline', copy\.openingPlay\)/, 'external Android must use openingPlay as the headline');
+assert.match(androidOpeningSource, /\blead\.hidden = true;/, 'external Android must hide the lead with the native hidden property');
+assert.equal((functionSource.match(/\blead\.hidden\s*=\s*true/g) ?? []).length, 2, 'only the external iOS and Android branches may hide the lead');
+
+const openingPlayTitles = JSON.parse(vm.runInContext(
+    'JSON.stringify(Object.fromEntries(Object.entries(translations).map(([locale, value]) => [locale, value.openingPlay])))',
+    context
+));
+assert.deepEqual(openingPlayTitles, {
+    de: 'Google Play wird geladen',
+    fr: 'Chargement de Google Play',
+    sv: 'Laddar Google Play',
+    es: 'Cargando Google Play',
+    it: 'Caricamento di Google Play',
+    en: 'Loading Google Play'
+}, 'the external-Android loading headline must be localized without ellipses');
 
 const sharedSpecialHeadlineSelector = 'body.is-tiktok h1,\n        body.is-opening-store h1 {';
 const sharedSpecialHeadlineIndex = html.indexOf(sharedSpecialHeadlineSelector);
@@ -179,6 +195,15 @@ assert.doesNotMatch(html, /itms-apps:|macappstore:/, 'Apple routing must never t
 const openIosAppStoreSource = functionSource.match(/function openIosAppStore\(\) \{[\s\S]*?\n        \}/)?.[0] ?? '';
 assert.match(openIosAppStoreSource, /window\.location\.replace\(IOS_APP_STORE_URL\)/);
 assert.doesNotMatch(openIosAppStoreSource, /setTimeout|IOS_APP_STORE_NATIVE_URL/, 'the App Store attempt must use HTTPS once');
+
+const googlePlayUrl = 'https://play.google.com/store/apps/details?id=app.amen.android';
+assert.match(html, /<a class="store-link" id="playLink" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.amen\.android" rel="noopener">/, 'the Google Play button must link to the Amen listing');
+assert.match(functionSource, /const GOOGLE_PLAY_URL = 'https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.amen\.android';/);
+assert.doesNotMatch(html, /market:|intent:/, 'Android routing must use the HTTPS listing, never a custom scheme');
+
+const openGooglePlaySource = functionSource.match(/function openGooglePlay\(\) \{[\s\S]*?\n        \}/)?.[0] ?? '';
+assert.match(openGooglePlaySource, /window\.location\.replace\(GOOGLE_PLAY_URL\)/);
+assert.doesNotMatch(openGooglePlaySource, /setTimeout/, 'the Google Play attempt must use HTTPS once');
 
 const macOpeningSource = functionSource.match(/if \(platform === 'mac'\) \{[\s\S]*?\n            \}/)?.[0] ?? '';
 assert.match(macOpeningSource, /openIosAppStore\(\);\s*return;/, 'normal macOS must navigate immediately and return');
@@ -206,8 +231,8 @@ function runInitialization(fixture) {
     let nextTimer = 1;
     const elementIds = [
         'brandName', 'stepOne', 'stepTwo', 'copyButtonLabel', 'fallbackHint',
-        'storeLinkLabel', 'comingSoonLabel', 'privacyLink', 'termsLink', 'supportLink', 'imprintLink',
-        'statusPill', 'steps', 'storeLink', 'copyButton', 'lead', 'comingSoon', 'headline'
+        'storeLinkLabel', 'playLinkLabel', 'privacyLink', 'termsLink', 'supportLink', 'imprintLink',
+        'statusPill', 'steps', 'storeLink', 'playLink', 'copyButton', 'lead', 'headline'
     ];
     const elements = Object.fromEntries(elementIds.map((id) => [id, {
         textContent: id === 'headline' ? 'initial headline' : '',
@@ -275,7 +300,7 @@ for (const fixture of platformFixtures.filter(({ expected }) => expected === 'ma
     assert.equal(result.pendingTimers.size, 0, `${fixture.name} must not schedule the iOS loading timer`);
     assert.equal(result.body.classList.contains('is-opening-store'), false, `${fixture.name} must not enter the iOS loading state`);
     assert.equal(result.elements.headline.textContent, 'initial headline', `${fixture.name} must return before the desktop fallback`);
-    assert.equal(result.elements.comingSoon.classList.contains('is-visible'), false, `${fixture.name} must return before showing the desktop badge`);
+    assert.equal(result.elements.lead.textContent, '', `${fixture.name} must return before the desktop text`);
 }
 
 for (const [marker, stateClass] of [
@@ -304,7 +329,7 @@ for (const language of Object.keys(appNames)) {
             assert.equal(result.pendingTimers.size, 0, `${name}: TikTok must not schedule an App Store navigation`);
             assert.equal(result.body.classList.contains('is-tiktok'), true, `${name}: show the browser tutorial on every platform`);
             assert.equal(result.elements.headline.textContent, localizedCopy[language].restrictedHeadline, `${name}: use the localized browser headline`);
-            const explanation = fixture.expected === 'android' ? localizedCopy[language].androidBody : localizedCopy[language].restrictedExplanation;
+            const explanation = fixture.expected === 'android' ? localizedCopy[language].androidRestrictedExplanation : localizedCopy[language].restrictedExplanation;
             assert.equal(result.elements.lead.textContent, explanation, `${name}: use the localized explanation for the device`);
             assert.equal(result.elements.steps.classList.contains('is-visible'), true, `${name}: show both tutorial steps`);
             assert.equal(result.elements.stepOne.textContent, localizedCopy[language].stepOne, `${name}: show the TikTok menu step`);
@@ -312,9 +337,44 @@ for (const language of Object.keys(appNames)) {
             assert.equal(result.actions.hidden, true, `${name}: hide every download action`);
             assert.equal(result.elements.storeLink.hidden, true, `${name}: hide the App Store link`);
             assert.equal(result.elements.copyButton.hidden, true, `${name}: hide the copy button`);
-            assert.equal(result.elements.comingSoon.classList.contains('is-visible'), false, `${name}: keep the page focused on the tutorial`);
+            assert.equal(result.elements.playLink.hidden, true, `${name}: hide the Google Play link`);
         }
     }
+
+    // Android browser outside TikTok: loading state, then one handoff to Google Play.
+    const externalAndroid = runInitialization({
+        ...platformFixtures.find(({ expected }) => expected === 'android'),
+        languages: [language]
+    });
+    assert.equal(externalAndroid.elements.headline.textContent, localizedCopy[language].openingPlay, `${language}: an Android browser must show the Google Play loading state`);
+    assert.equal(externalAndroid.body.classList.contains('is-tiktok'), false, `${language}: an Android browser must not show the TikTok tutorial`);
+    assert.equal(externalAndroid.body.classList.contains('is-opening-store'), true, `${language}: external Android enters the loading state`);
+    assert.equal(externalAndroid.elements.lead.hidden, true, `${language}: external Android keeps the title-only loading state`);
+    assert.equal(externalAndroid.actions.hidden, false, `${language}: external Android keeps the retry action visible`);
+    assert.equal(externalAndroid.elements.playLink.hidden, false, `${language}: external Android shows the Google Play retry link`);
+    assert.equal(externalAndroid.elements.playLinkLabel.textContent, localizedCopy[language].retryPlayButton, `${language}: the Android retry link is localized`);
+    assert.equal(externalAndroid.elements.storeLink.hidden, true, `${language}: external Android hides the App Store link`);
+    assert.equal(externalAndroid.elements.copyButton.hidden, true, `${language}: external Android hides the copy button`);
+    assert.deepEqual(externalAndroid.attemptedUrls, [], `${language}: external Android waits for its delayed handoff`);
+    assert.equal(externalAndroid.pendingTimers.size, 1, `${language}: external Android schedules one handoff`);
+    for (const callback of Array.from(externalAndroid.pendingTimers.values())) callback();
+    assert.deepEqual(externalAndroid.attemptedUrls, [googlePlayUrl], `${language}: the handoff must open the Amen listing on Google Play once`);
+
+    // Android inside Instagram or Facebook: no automatic navigation, only the Google Play button.
+    const androidFixture = platformFixtures.find(({ expected }) => expected === 'android');
+    const inAppAndroid = runInitialization({
+        ...androidFixture,
+        languages: [language],
+        userAgent: `${androidFixture.userAgent} Instagram 348.0`
+    });
+    assert.deepEqual(inAppAndroid.attemptedUrls, [], `${language}: Android in an app must not navigate automatically`);
+    assert.equal(inAppAndroid.pendingTimers.size, 0, `${language}: Android in an app must not schedule a store attempt`);
+    assert.equal(inAppAndroid.body.classList.contains('is-restricted'), true, `${language}: Android in an app shows the browser recovery state`);
+    assert.equal(inAppAndroid.elements.lead.textContent, localizedCopy[language].androidInAppExplanation, `${language}: Android in an app names Google Play`);
+    assert.equal(inAppAndroid.elements.fallbackHint.textContent, localizedCopy[language].androidFallbackHint, `${language}: Android in an app names Chrome`);
+    assert.equal(inAppAndroid.elements.playLink.hidden, false, `${language}: Android in an app shows the Google Play link`);
+    assert.equal(inAppAndroid.elements.storeLink.hidden, true, `${language}: Android in an app hides the App Store link`);
+    assert.equal(inAppAndroid.elements.copyButton.hidden, false, `${language}: Android in an app offers the copy button`);
     const external = runInitialization({
         ...platformFixtures.find(({ name }) => name === 'iPhone Chrome'),
         languages: [language]
@@ -333,6 +393,17 @@ for (const fixture of platformFixtures.filter(({ expected }) => expected === 'io
     assert.equal(result.pendingTimers.size, 1, `${fixture.name} must retain one iOS loading timer`);
     assert.equal(result.body.classList.contains('is-opening-store'), true, `${fixture.name} must retain the iOS loading state`);
     assert.equal(result.elements.lead.hidden, true, `${fixture.name} must retain the title-only iOS loading state`);
+    assert.equal(result.elements.playLink.hidden, true, `${fixture.name} must not show the Google Play link`);
+}
+
+// Instagram or Facebook on an Apple device keeps the App Store button only.
+{
+    const iphone = platformFixtures.find(({ name }) => name === 'iPhone Chrome');
+    const result = runInitialization({ ...iphone, userAgent: `${iphone.userAgent} Instagram 348.0` });
+    assert.equal(result.body.classList.contains('is-restricted'), true, 'iPhone in an app shows the browser recovery state');
+    assert.equal(result.elements.storeLink.hidden, false, 'iPhone in an app keeps the App Store link');
+    assert.equal(result.elements.playLink.hidden, true, 'iPhone in an app hides the Google Play link');
+    assert.equal(result.elements.lead.textContent, localizedCopy.en.inAppExplanation, 'iPhone in an app keeps the App Store explanation');
 }
 
 for (const fixture of platformFixtures.filter(({ expected }) => expected === 'other')) {
@@ -340,7 +411,11 @@ for (const fixture of platformFixtures.filter(({ expected }) => expected === 'ot
     assert.deepEqual(result.attemptedUrls, [], `${fixture.name} desktop must not navigate automatically`);
     assert.equal(result.pendingTimers.size, 0, `${fixture.name} desktop must not schedule a store attempt`);
     assert.equal(result.elements.headline.textContent, 'Download the Amen app', `${fixture.name} must retain the desktop fallback`);
-    assert.equal(result.elements.comingSoon.classList.contains('is-visible'), true, `${fixture.name} must retain the desktop badge`);
+    assert.equal(result.elements.lead.textContent, 'Amen is available on the App Store and on Google Play.', `${fixture.name} must name both stores`);
+    assert.equal(result.actions.hidden, false, `${fixture.name} must keep the download actions visible`);
+    assert.equal(result.elements.storeLink.hidden, false, `${fixture.name} must show the App Store link`);
+    assert.equal(result.elements.playLink.hidden, false, `${fixture.name} must show the Google Play link`);
+    assert.equal(result.elements.playLinkLabel.textContent, 'Get it on Google Play', `${fixture.name} must label the Google Play link`);
 }
 
 const attemptedStoreUrls = [];
@@ -378,9 +453,13 @@ assert.deepEqual(Array.from(attemptedStoreUrls), [iosAppStoreUrl], 'an App Store
 assert.match(html, /if \(platform === 'ios'\) \{[\s\S]*?setText\('storeLinkLabel', copy\.retryStoreButton\)[\s\S]*?actions\.hidden = false;[\s\S]*?storeLink\.hidden = false;[\s\S]*?copyButton\.hidden = true;[\s\S]*?iosStoreTimer = window\.setTimeout\(openIosAppStore, 150\)/, 'iOS opening state must expose only the localized App Store retry action');
 assert.match(storeLinkClickSource, /event\.preventDefault\(\);[\s\S]*?openIosAppStore\(\);/, 'the retry button must repeat the HTTPS App Store attempt');
 assert.doesNotMatch(html, /body\.is-opening-store \.actions,/, 'iOS opening-state actions must remain visible');
-assert.doesNotMatch(html, /play\.google\.com\/store\/apps\/details/);
+assert.match(html, /if \(platform === 'android'\) \{\n\s*\/\/ Android browser[\s\S]*?setText\('playLinkLabel', copy\.retryPlayButton\)[\s\S]*?actions\.hidden = false;[\s\S]*?storeLink\.hidden = true;[\s\S]*?playLink\.hidden = false;[\s\S]*?copyButton\.hidden = true;[\s\S]*?playStoreTimer = window\.setTimeout\(openGooglePlay, 150\)/, 'Android opening state must expose only the localized Google Play retry action');
+const playLinkClickSource = scriptMatch[1].match(/document\.getElementById\('playLink'\)\.addEventListener\('click',[\s\S]*?\n        \}\);/)?.[0] ?? '';
+assert.match(playLinkClickSource, /window\.clearTimeout\(playStoreTimer\)/, 'a tap on the Google Play link must cancel the automatic attempt');
+assert.doesNotMatch(playLinkClickSource, /preventDefault/, 'the Google Play link must keep its default anchor navigation');
 assert.doesNotMatch(html, /window\.location\.href\s*=/);
-assert.match(html, /Coming soon on Google Play/);
+// The Android app is live on Google Play: no "coming soon" wording may remain in any language.
+assert.doesNotMatch(html, /coming soon|check back|kommt bald|demnächst|noch nicht|bientôt|pas encore|kommer snart|\bsnart\b|inte på Google Play|llegará pronto|próximamente|aún no|arriverà presto|non è ancora|coming-soon|comingSoon|androidBadge|androidBody|androidHeadline/i);
 
 const browserCue = html.match(/<div class="browser-cue"[\s\S]*?<\/div>/)?.[0] ?? '';
 assert.match(browserCue, /<svg[\s\S]*?<\/svg>/, 'TikTok cue should be one drawn arrow');

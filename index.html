@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="Download the Amen app from the App Store. Amen for Android is coming soon to Google Play.">
+    <meta name="description" content="Download the Amen app from the App Store or Google Play.">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="index, follow">
@@ -269,24 +269,6 @@
             flex: 0 0 auto;
         }
 
-        .coming-soon {
-            display: none;
-            margin: 20px auto 0;
-            text-align: center;
-        }
-
-        .coming-soon.is-visible {
-            display: block;
-        }
-
-        .coming-soon-label {
-            display: block;
-            color: var(--muted);
-            font-size: 0.875rem;
-            font-weight: 500;
-            line-height: 1.5;
-        }
-
         .fallback-hint {
             display: none;
             margin: 16px 0 0;
@@ -422,11 +404,9 @@
         body.is-tiktok .actions,
         body.is-tiktok .status-pill,
         body.is-tiktok .fallback-hint,
-        body.is-tiktok .coming-soon,
         body.is-tiktok .legal-links,
         body.is-opening-store .status-pill,
         body.is-opening-store .steps,
-        body.is-opening-store .coming-soon,
         body.is-opening-store .fallback-hint,
         body.is-opening-store .legal-links {
             display: none !important;
@@ -498,7 +478,7 @@
     <main class="page-shell">
         <section class="download-card" aria-labelledby="headline">
             <noscript>
-                <p class="noscript-note">Automatic redirect requires JavaScript. Use the button below to open Amen in the App Store. The Android app is coming soon to Google Play.</p>
+                <p class="noscript-note">Automatic redirect requires JavaScript. Use the buttons below to open Amen in the App Store or on Google Play.</p>
             </noscript>
 
             <header class="brand">
@@ -510,7 +490,7 @@
 
             <p class="status-pill" id="statusPill" aria-live="polite"></p>
             <h1 id="headline">Download the Amen app</h1>
-            <p class="lead" id="lead">Amen is available on the App Store. The Android app is coming soon to Google Play.</p>
+            <p class="lead" id="lead">Amen is available on the App Store and on Google Play.</p>
 
             <ol class="steps" id="steps">
                 <li class="step">
@@ -531,6 +511,13 @@
                     <span id="storeLinkLabel">Download on the App Store</span>
                 </a>
 
+                <a class="store-link" id="playLink" href="https://play.google.com/store/apps/details?id=app.amen.android" rel="noopener">
+                    <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                        <path d="M4.6 2.3a1.5 1.5 0 0 0-.6 1.2v17a1.5 1.5 0 0 0 .6 1.2L14 12 4.6 2.3Zm1.9-.5 8.9 8.8 2.8-2.8L7.3 1.7a1.5 1.5 0 0 0-.8.1Zm12.9 6.9L16.3 12l3.1 3.3 1.8-1a1.5 1.5 0 0 0 0-2.6l-1.8-1Zm-4 4.7-8.9 8.8c.3.1.5.1.8 0l10.9-6.1-2.8-2.7Z"/>
+                    </svg>
+                    <span id="playLinkLabel">Get it on Google Play</span>
+                </a>
+
                 <button class="copy-button" id="copyButton" type="button" hidden>
                     <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9">
                         <rect x="8" y="8" width="11" height="11" rx="2"></rect>
@@ -538,10 +525,6 @@
                     </svg>
                     <span id="copyButtonLabel">Copy link</span>
                 </button>
-            </div>
-
-            <div class="coming-soon" id="comingSoon" role="status">
-                <span class="coming-soon-label" id="comingSoonLabel">Coming soon on Google Play</span>
             </div>
 
             <p class="fallback-hint" id="fallbackHint">If that doesn’t work, copy the link and paste it into Safari or Chrome.</p>
@@ -557,12 +540,14 @@
 
     <script>
         const IOS_APP_STORE_URL = 'https://apps.apple.com/app/id6744241928';
+        const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=app.amen.android';
         let iosStoreTimer = null;
+        let playStoreTimer = null;
 
         const translations = {
             de: {
                 pageTitle: 'Amen App herunterladen',
-                pageDescription: 'Lade die Amen App aus dem App Store herunter. Amen für Android kommt bald zu Google Play.',
+                pageDescription: 'Lade die Amen App aus dem App Store oder bei Google Play herunter.',
                 appName: 'Amen - Bibel Chat',
                 inAppStatus: 'Seite in einer App geöffnet',
                 restrictedHeadline: 'Im Browser öffnen',
@@ -578,11 +563,14 @@
                 openingStore: 'App Store wird geladen',
                 redirectExplanation: 'Du wirst zum App Store weitergeleitet, um Amen herunterzuladen.',
                 retryStoreButton: 'App Store öffnen',
-                androidHeadline: 'Amen für Android kommt bald',
-                androidBody: 'Amen ist noch nicht bei Google Play verfügbar. Schau bald wieder vorbei.',
-                androidBadge: 'Demnächst bei Google Play',
+                playButton: 'Bei Google Play laden',
+                openingPlay: 'Google Play wird geladen',
+                retryPlayButton: 'Google Play öffnen',
+                androidRestrictedExplanation: 'Der Browser von TikTok kann verhindern, dass sich Google Play öffnet.\n\nÖffne diese Seite in Chrome, um Amen - Bibel Chat bei Google Play herunterzuladen.',
+                androidInAppExplanation: 'Öffne diese Seite in deinem Browser, um die Amen App bei Google Play zu laden.',
+                androidFallbackHint: 'Falls das nicht klappt, kopiere den Link und füge ihn in Chrome ein.',
                 desktopHeadline: 'Amen App herunterladen',
-                desktopBody: 'Amen ist im App Store verfügbar. Die Android-App ist demnächst bei Google Play verfügbar.',
+                desktopBody: 'Amen ist im App Store und bei Google Play verfügbar.',
                 privacy: 'Datenschutz',
                 terms: 'Nutzungsbedingungen',
                 support: 'Support',
@@ -590,7 +578,7 @@
             },
             fr: {
                 pageTitle: 'Télécharger l’app Amen',
-                pageDescription: 'Télécharge l’app Amen dans l’App Store. Amen arrive bientôt sur Android.',
+                pageDescription: 'Télécharge l’app Amen dans l’App Store ou sur Google Play.',
                 appName: 'Amen - Chat biblique',
                 inAppStatus: 'Page ouverte dans une application',
                 restrictedHeadline: 'Ouvrir dans le navigateur',
@@ -606,11 +594,14 @@
                 openingStore: 'Chargement de l’App Store',
                 redirectExplanation: 'Nous te redirigeons vers l’App Store pour télécharger Amen.',
                 retryStoreButton: 'Ouvrir l’App Store',
-                androidHeadline: 'Amen arrive bientôt sur Android',
-                androidBody: 'Amen n’est pas encore disponible sur Google Play. Reviens bientôt.',
-                androidBadge: 'Bientôt disponible sur Google Play',
+                playButton: 'Télécharger sur Google Play',
+                openingPlay: 'Chargement de Google Play',
+                retryPlayButton: 'Ouvrir Google Play',
+                androidRestrictedExplanation: 'Le navigateur de TikTok peut empêcher l’ouverture de Google Play.\n\nOuvre cette page dans Chrome pour télécharger Amen - Chat biblique sur Google Play.',
+                androidInAppExplanation: 'Ouvre cette page dans ton navigateur pour télécharger l’app Amen sur Google Play.',
+                androidFallbackHint: 'Si cela ne fonctionne pas, copie le lien et colle-le dans Chrome.',
                 desktopHeadline: 'Télécharger l’app Amen',
-                desktopBody: 'Amen est disponible sur l’App Store. L’app Android arrive bientôt sur Google Play.',
+                desktopBody: 'Amen est disponible sur l’App Store et sur Google Play.',
                 privacy: 'Confidentialité',
                 terms: 'Conditions d’utilisation',
                 support: 'Assistance',
@@ -618,7 +609,7 @@
             },
             sv: {
                 pageTitle: 'Ladda ner Amen-appen',
-                pageDescription: 'Ladda ner Amen-appen från App Store. Amen kommer snart till Android.',
+                pageDescription: 'Ladda ner Amen-appen från App Store eller Google Play.',
                 appName: 'Amen - Bibelchatt',
                 inAppStatus: 'Sidan är öppen i en app',
                 restrictedHeadline: 'Öppna i webbläsaren',
@@ -634,11 +625,14 @@
                 openingStore: 'Laddar App Store',
                 redirectExplanation: 'Du skickas vidare till App Store för att ladda ner Amen.',
                 retryStoreButton: 'Öppna App Store',
-                androidHeadline: 'Amen kommer snart till Android',
-                androidBody: 'Amen finns inte på Google Play än. Titta gärna in igen snart.',
-                androidBadge: 'Snart på Google Play',
+                playButton: 'Hämta på Google Play',
+                openingPlay: 'Laddar Google Play',
+                retryPlayButton: 'Öppna Google Play',
+                androidRestrictedExplanation: 'TikToks webbläsare kan hindra Google Play från att öppnas.\n\nÖppna den här sidan i Chrome för att ladda ner Amen - Bibelchatt från Google Play.',
+                androidInAppExplanation: 'Öppna den här sidan i din webbläsare för att ladda ner Amen-appen från Google Play.',
+                androidFallbackHint: 'Om det inte fungerar, kopiera länken och klistra in den i Chrome.',
                 desktopHeadline: 'Ladda ner Amen-appen',
-                desktopBody: 'Amen finns i App Store. Android-appen kommer snart till Google Play.',
+                desktopBody: 'Amen finns i App Store och på Google Play.',
                 privacy: 'Integritet',
                 terms: 'Användarvillkor',
                 support: 'Support',
@@ -646,7 +640,7 @@
             },
             es: {
                 pageTitle: 'Descargar la app Amen',
-                pageDescription: 'Descarga Amen en el App Store. Amen para Android llegará pronto.',
+                pageDescription: 'Descarga Amen en el App Store o en Google Play.',
                 appName: 'Amen - Chat bíblico',
                 inAppStatus: 'Página abierta dentro de una app',
                 restrictedHeadline: 'Abrir en el navegador',
@@ -662,11 +656,14 @@
                 openingStore: 'Cargando el App Store',
                 redirectExplanation: 'Te redirigimos al App Store para descargar Amen.',
                 retryStoreButton: 'Abrir el App Store',
-                androidHeadline: 'Amen llegará pronto a Android',
-                androidBody: 'Amen aún no está disponible en Google Play. Vuelve pronto.',
-                androidBadge: 'Próximamente en Google Play',
+                playButton: 'Descargar en Google Play',
+                openingPlay: 'Cargando Google Play',
+                retryPlayButton: 'Abrir Google Play',
+                androidRestrictedExplanation: 'El navegador de TikTok puede impedir que se abra Google Play.\n\nAbre esta página en Chrome para descargar Amen - Chat bíblico desde Google Play.',
+                androidInAppExplanation: 'Abre esta página en tu navegador para descargar Amen desde Google Play.',
+                androidFallbackHint: 'Si no funciona, copia el enlace y pégalo en Chrome.',
                 desktopHeadline: 'Descargar la app Amen',
-                desktopBody: 'Amen está en el App Store. La app para Android llegará pronto a Google Play.',
+                desktopBody: 'Amen está en el App Store y en Google Play.',
                 privacy: 'Privacidad',
                 terms: 'Condiciones',
                 support: 'Soporte',
@@ -674,7 +671,7 @@
             },
             it: {
                 pageTitle: 'Scarica l’app Amen',
-                pageDescription: 'Scarica Amen dall’App Store. Amen per Android arriverà presto.',
+                pageDescription: 'Scarica Amen dall’App Store o da Google Play.',
                 appName: 'Amen - Chat biblico',
                 inAppStatus: 'Pagina aperta in un’app',
                 restrictedHeadline: 'Apri nel browser',
@@ -690,11 +687,14 @@
                 openingStore: 'Caricamento dell’App Store',
                 redirectExplanation: 'Ti reindirizziamo all’App Store per scaricare Amen.',
                 retryStoreButton: 'Apri App Store',
-                androidHeadline: 'Amen arriverà presto su Android',
-                androidBody: 'Amen non è ancora su Google Play. Torna presto.',
-                androidBadge: 'Presto su Google Play',
+                playButton: 'Scarica su Google Play',
+                openingPlay: 'Caricamento di Google Play',
+                retryPlayButton: 'Apri Google Play',
+                androidRestrictedExplanation: 'Il browser di TikTok potrebbe impedire l’apertura di Google Play.\n\nApri questa pagina in Chrome per scaricare Amen - Chat biblico da Google Play.',
+                androidInAppExplanation: 'Apri questa pagina nel tuo browser per scaricare Amen da Google Play.',
+                androidFallbackHint: 'Se non funziona, copia il link e incollalo in Chrome.',
                 desktopHeadline: 'Scarica l’app Amen',
-                desktopBody: 'Amen è disponibile sull’App Store. L’app Android arriverà presto su Google Play.',
+                desktopBody: 'Amen è disponibile sull’App Store e su Google Play.',
                 privacy: 'Privacy',
                 terms: 'Condizioni',
                 support: 'Assistenza',
@@ -702,7 +702,7 @@
             },
             en: {
                 pageTitle: 'Download the Amen app',
-                pageDescription: 'Download the Amen app from the App Store. Amen for Android is coming soon.',
+                pageDescription: 'Download the Amen app from the App Store or Google Play.',
                 appName: 'Amen - Bible Chat',
                 inAppStatus: 'Page opened inside an app',
                 restrictedHeadline: 'Open in your browser',
@@ -718,11 +718,14 @@
                 openingStore: 'Loading the App Store',
                 redirectExplanation: 'You’ll be redirected to the App Store to download Amen.',
                 retryStoreButton: 'Open the App Store',
-                androidHeadline: 'Amen for Android is coming soon',
-                androidBody: 'Amen isn’t available on Google Play yet. Please check back soon.',
-                androidBadge: 'Coming soon on Google Play',
+                playButton: 'Get it on Google Play',
+                openingPlay: 'Loading Google Play',
+                retryPlayButton: 'Open Google Play',
+                androidRestrictedExplanation: 'TikTok’s browser may prevent Google Play from opening.\n\nOpen this page in Chrome to download Amen - Bible Chat from Google Play.',
+                androidInAppExplanation: 'Open this page in your browser to download the Amen app from Google Play.',
+                androidFallbackHint: 'If that doesn’t work, copy the link and paste it into Chrome.',
                 desktopHeadline: 'Download the Amen app',
-                desktopBody: 'Amen is available on the App Store. The Android app is coming soon to Google Play.',
+                desktopBody: 'Amen is available on the App Store and on Google Play.',
                 privacy: 'Privacy',
                 terms: 'Terms',
                 support: 'Support',
@@ -806,6 +809,15 @@
             window.location.replace(IOS_APP_STORE_URL);
         }
 
+        // Android: stop the waiting automatic attempt, then open the Google Play listing once.
+        function openGooglePlay() {
+            if (playStoreTimer !== null) {
+                window.clearTimeout(playStoreTimer);
+                playStoreTimer = null;
+            }
+            window.location.replace(GOOGLE_PLAY_URL);
+        }
+
         function initializePage() {
             const language = detectLanguage();
             const copy = translations[language];
@@ -820,7 +832,7 @@
             setText('copyButtonLabel', copy.copyLink);
             setText('fallbackHint', copy.fallbackHint);
             setText('storeLinkLabel', copy.storeButton);
-            setText('comingSoonLabel', copy.androidBadge);
+            setText('playLinkLabel', copy.playButton);
             setText('privacyLink', copy.privacy);
             setText('termsLink', copy.terms);
             setText('supportLink', copy.support);
@@ -830,9 +842,9 @@
             const steps = document.getElementById('steps');
             const actions = document.querySelector('.actions');
             const storeLink = document.getElementById('storeLink');
+            const playLink = document.getElementById('playLink');
             const copyButton = document.getElementById('copyButton');
             const lead = document.getElementById('lead');
-            const comingSoon = document.getElementById('comingSoon');
             const fallbackHint = document.getElementById('fallbackHint');
 
             document.getElementById('privacyLink').href = '/legal/' + language + '/privacy/';
@@ -843,25 +855,12 @@
             if (inAppBrowser === 'tiktok') {
                 document.body.classList.add('is-tiktok');
                 setText('headline', copy.restrictedHeadline);
-                setText('lead', platform === 'android' ? copy.androidBody : copy.restrictedExplanation);
+                setText('lead', platform === 'android' ? copy.androidRestrictedExplanation : copy.restrictedExplanation);
                 steps.classList.add('is-visible');
                 actions.hidden = true;
                 storeLink.hidden = true;
+                playLink.hidden = true;
                 copyButton.hidden = true;
-                return;
-            }
-
-            if (platform === 'android') {
-                setText('headline', copy.androidHeadline);
-                setText('lead', copy.androidBody);
-                actions.hidden = true;
-                storeLink.hidden = true;
-                copyButton.hidden = true;
-                comingSoon.classList.add('is-visible');
-                if (isRestricted) {
-                    setText('statusPill', copy.inAppStatus);
-                    statusPill.classList.add('is-visible');
-                }
                 return;
             }
 
@@ -869,13 +868,22 @@
                 document.body.classList.add('is-restricted');
                 setText('statusPill', copy.inAppStatus);
                 setText('headline', copy.restrictedHeadline);
-                setText('lead', copy.inAppExplanation);
                 setText('stepOne', copy.inAppStepOne);
-                setText('storeLinkLabel', copy.retryStoreButton);
                 statusPill.classList.add('is-visible');
                 steps.classList.add('is-visible');
                 copyButton.hidden = false;
                 fallbackHint.classList.add('is-visible');
+                if (platform === 'android') {
+                    // Android inside another app: only the Google Play button and Chrome wording.
+                    setText('lead', copy.androidInAppExplanation);
+                    setText('fallbackHint', copy.androidFallbackHint);
+                    setText('playLinkLabel', copy.retryPlayButton);
+                    storeLink.hidden = true;
+                } else {
+                    setText('lead', copy.inAppExplanation);
+                    setText('storeLinkLabel', copy.retryStoreButton);
+                    playLink.hidden = true;
+                }
                 return;
             }
 
@@ -891,14 +899,29 @@
                 setText('storeLinkLabel', copy.retryStoreButton);
                 actions.hidden = false;
                 storeLink.hidden = false;
+                playLink.hidden = true;
                 copyButton.hidden = true;
                 iosStoreTimer = window.setTimeout(openIosAppStore, 150);
                 return;
             }
 
+            if (platform === 'android') {
+                // Android browser: same loading state as iOS, then one handoff to Google Play.
+                document.body.classList.add('is-opening-store');
+                setText('headline', copy.openingPlay);
+                lead.hidden = true;
+                setText('playLinkLabel', copy.retryPlayButton);
+                actions.hidden = false;
+                storeLink.hidden = true;
+                playLink.hidden = false;
+                copyButton.hidden = true;
+                playStoreTimer = window.setTimeout(openGooglePlay, 150);
+                return;
+            }
+
+            // Desktop: both store buttons stay visible.
             setText('headline', copy.desktopHeadline);
             setText('lead', copy.desktopBody);
-            comingSoon.classList.add('is-visible');
         }
 
         document.getElementById('copyButton').addEventListener('click', () => {
@@ -910,6 +933,13 @@
             if (!document.body.classList.contains('is-opening-store')) return;
             event.preventDefault();
             openIosAppStore();
+        });
+
+        document.getElementById('playLink').addEventListener('click', () => {
+            // A real tap on the link opens Google Play by itself, so only stop the automatic attempt.
+            if (playStoreTimer === null) return;
+            window.clearTimeout(playStoreTimer);
+            playStoreTimer = null;
         });
 
         initializePage();
