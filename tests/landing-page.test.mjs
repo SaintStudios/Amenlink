@@ -232,7 +232,8 @@ function runInitialization(fixture) {
     const elementIds = [
         'brandName', 'stepOne', 'stepTwo', 'copyButtonLabel', 'fallbackHint',
         'storeLinkLabel', 'playLinkLabel', 'privacyLink', 'termsLink', 'supportLink', 'imprintLink',
-        'statusPill', 'steps', 'storeLink', 'playLink', 'copyButton', 'lead', 'headline'
+        'statusPill', 'steps', 'storeLink', 'playLink', 'copyButton', 'lead', 'headline',
+        'storeHint', 'storeHintApple', 'storeHintPlay', 'storeHintLabel'
     ];
     const elements = Object.fromEntries(elementIds.map((id) => [id, {
         textContent: id === 'headline' ? 'initial headline' : '',
@@ -338,6 +339,16 @@ for (const language of Object.keys(appNames)) {
             assert.equal(result.elements.storeLink.hidden, true, `${name}: hide the App Store link`);
             assert.equal(result.elements.copyButton.hidden, true, `${name}: hide the copy button`);
             assert.equal(result.elements.playLink.hidden, true, `${name}: hide the Google Play link`);
+            // The small store marker under the app icon names the store this device will get.
+            if (fixture.expected === 'other') {
+                assert.equal(result.elements.storeHint.classList.contains('is-visible'), false, `${name}: no store marker on an unknown device`);
+            } else {
+                const usesGooglePlay = fixture.expected === 'android';
+                assert.equal(result.elements.storeHint.classList.contains('is-visible'), true, `${name}: show the small store marker`);
+                assert.equal(result.elements.storeHintLabel.textContent, usesGooglePlay ? 'Google Play' : 'App Store', `${name}: name the store for the device`);
+                assert.equal(result.elements.storeHintPlay.hidden, !usesGooglePlay, `${name}: Google Play icon only on Android`);
+                assert.equal(result.elements.storeHintApple.hidden, usesGooglePlay, `${name}: Apple icon only on Apple devices`);
+            }
         }
     }
 
@@ -350,6 +361,7 @@ for (const language of Object.keys(appNames)) {
     assert.equal(externalAndroid.body.classList.contains('is-tiktok'), false, `${language}: an Android browser must not show the TikTok tutorial`);
     assert.equal(externalAndroid.body.classList.contains('is-opening-store'), true, `${language}: external Android enters the loading state`);
     assert.equal(externalAndroid.elements.lead.hidden, true, `${language}: external Android keeps the title-only loading state`);
+    assert.equal(externalAndroid.elements.storeHint.classList.contains('is-visible'), false, `${language}: the store marker is for TikTok only`);
     assert.equal(externalAndroid.actions.hidden, false, `${language}: external Android keeps the retry action visible`);
     assert.equal(externalAndroid.elements.playLink.hidden, false, `${language}: external Android shows the Google Play retry link`);
     assert.equal(externalAndroid.elements.playLinkLabel.textContent, localizedCopy[language].retryPlayButton, `${language}: the Android retry link is localized`);
@@ -473,6 +485,8 @@ assert.match(html, /document\.body\.classList\.add\('is-tiktok'\)/);
 assert.match(html, /body\.is-tiktok \.brand-copy,\s*body\.is-opening-store \.brand-copy\s*\{\s*display:\s*none;/);
 assert.match(html, /body\.is-tiktok \.actions[\s\S]*?body\.is-tiktok \.fallback-hint[\s\S]*?display:\s*none(?:\s*!important)?;/);
 assert.doesNotMatch(html, /tiktokStatus|In TikTok geöffnet|Opened in TikTok|Ouvert dans TikTok|Öppnad i TikTok/);
+assert.match(html, /body\.is-tiktok \.store-hint\.is-visible \{\s*display: flex;/, 'the store marker may only appear inside TikTok');
+assert.match(html, /<span class="store-hint-icon" id="storeHintPlay" aria-hidden="true" hidden>/, 'without JavaScript the Google Play marker icon stays hidden');
 
 for (const requiredCopy of [
     'Tippe oben rechts auf das Drei-Punkte-Menü.',
